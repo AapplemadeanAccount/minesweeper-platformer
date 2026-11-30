@@ -77,7 +77,10 @@ static BOOL CellSolid(int col, int row)
 {
     if (col < 1 || col > xBoxMac || row < 1 || row > yBoxMac)
         return FALSE;
-    return !fVISIT(col, row);
+
+    /* The minefield is solid ground for the miner.  Digging reveals a
+       square but does not remove the ground beneath the miner. */
+    return TRUE;
 }
 
 static BOOL CellOverlapsMiner(int col, int row)

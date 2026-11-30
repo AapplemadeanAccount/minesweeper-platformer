@@ -9,15 +9,12 @@ to the normal game.
 There is no separate mode. The miner is part of every normal Minesweeper
 game:
 
-- Covered squares are solid platforms.
-- Revealed squares are open space, so the miner falls through them.
-- The miner has gravity, horizontal movement and jumping.
-- Press `S` or `Down` while standing on a covered square to dig it using
-  the normal Minesweeper reveal rules (numbers, flags, flood fill, mines,
-  timer, win/loss all still apply).
+- The minefield is solid ground for the miner. The miner walks and
+  jumps along the top surface and digs the square directly beneath it.
+- Digging reveals the square using the normal Minesweeper rules, but it
+  does **not** open a hole under the miner, so the miner cannot fall
+  through the board.
 - Mines still end the game. Flags can still be placed with the mouse.
-- The minefield has a visible floor at the bottom and hard boundary
-  clamping, so the miner cannot leave the playfield.
 - The mouse controls remain available as well.
 
 Controls:
