@@ -37,6 +37,7 @@ static float mVX;
 static float mVY;
 static BOOL  mOnGround;
 static BOOL  mJumpHeld;
+static int   mWallDir;
 static BOOL  mDigRequested;
 static BOOL  mKeys[256];
 static BOOL  mDebug;
@@ -78,9 +79,8 @@ static BOOL CellSolid(int col, int row)
     if (col < 1 || col > xBoxMac || row < 1 || row > yBoxMac)
         return FALSE;
 
-    /* The minefield is solid ground for the miner.  Digging reveals a
-       square but does not remove the ground beneath the miner. */
-    return TRUE;
+    /* Covered squares are solid platforms; revealed squares are open. */
+    return !fVISIT(col, row);
 }
 
 static BOOL CellOverlapsMiner(int col, int row)
@@ -189,6 +189,10 @@ static void ResolveHorizontal(void)
                     mX = CellLeft(col) - MW;
                 else
                     mX = CellRight(col);
+
+                if (!mOnGround)
+                    mWallDir = (mVX > 0.0f) ? 1 : -1;
+
                 mVX = 0.0f;
 
                 if (mX < (float)dxGridOff)
@@ -205,6 +209,10 @@ static void ResolveVertical(void)
 {
     float prevY;
     float boardBottom;
+    float prevFeet;
+    float newFeet;
+    float bestTop;
+    float bestBottom;
     int col;
     int row;
     int c0;
@@ -229,43 +237,85 @@ static void ResolveVertical(void)
 
     c0 = ColAt(mX);
     c1 = ColAt(mX + MW - 1);
-    r0 = RowAt(mY);
-    r1 = RowAt(mY + MH - 1);
-
     if (c0 < 1) c0 = 1;
     if (c1 > xBoxMac) c1 = xBoxMac;
-    if (r0 < 1) r0 = 1;
-    if (r1 > yBoxMac) r1 = yBoxMac;
-    if (r1 < 1 || c1 < 1 || c0 > xBoxMac)
+    if (c1 < 1 || c0 > xBoxMac)
         return;
 
-    for (row = r0; row <= r1; row++)
+    if (mVY >= 0.0f)
     {
-        for (col = c0; col <= c1; col++)
+        prevFeet = prevY + MH;
+        newFeet = mY + MH;
+
+        r0 = RowAt(prevFeet);
+        r1 = RowAt(newFeet);
+        if (r0 < 1) r0 = 1;
+        if (r1 > yBoxMac) r1 = yBoxMac;
+
+        bestTop = 1000000.0f;
+
+        for (row = r0; row <= r1; row++)
         {
-            if (CellSolid(col, row) && CellOverlapsMiner(col, row))
+            for (col = c0; col <= c1; col++)
             {
-                if (mVY >= 0.0f && (prevY + MH) <= (CellTop(row) + 0.5f))
+                float top;
+
+                if (!CellSolid(col, row))
+                    continue;
+                if (!(mX + MW > CellLeft(col) && mX < CellRight(col)))
+                    continue;
+
+                top = CellTop(row);
+                if (top >= (prevFeet - 0.5f) && top <= (newFeet + 0.5f))
                 {
-                    mY = CellTop(row) - MH;
-                    mVY = 0.0f;
-                    mOnGround = TRUE;
+                    if (top < bestTop)
+                        bestTop = top;
                 }
-                else if (mVY < 0.0f && prevY >= (CellBottom(row) - 0.5f))
-                {
-                    mY = CellBottom(row);
-                    mVY = 0.0f;
-                }
-                else
-                {
-                    if (mX + (MW * 0.5f) < (CellLeft(col) + (dxBlk * 0.5f)))
-                        mX = CellLeft(col) - MW;
-                    else
-                        mX = CellRight(col);
-                    mVX = 0.0f;
-                }
-                return;
             }
+        }
+
+        if (bestTop < 1000000.0f)
+        {
+            mY = bestTop - MH;
+            mVY = 0.0f;
+            mOnGround = TRUE;
+            return;
+        }
+    }
+    else
+    {
+        r0 = RowAt(mY);
+        r1 = RowAt(prevY + MH - 1);
+        if (r0 < 1) r0 = 1;
+        if (r1 > yBoxMac) r1 = yBoxMac;
+
+        bestBottom = -1000000.0f;
+
+        for (row = r0; row <= r1; row++)
+        {
+            for (col = c0; col <= c1; col++)
+            {
+                float bottom;
+
+                if (!CellSolid(col, row))
+                    continue;
+                if (!(mX + MW > CellLeft(col) && mX < CellRight(col)))
+                    continue;
+
+                bottom = CellBottom(row);
+                if (bottom >= (mY - 0.5f) && bottom <= (prevY + 0.5f))
+                {
+                    if (bottom > bestBottom)
+                        bestBottom = bottom;
+                }
+            }
+        }
+
+        if (bestBottom > -1000000.0f)
+        {
+            mY = bestBottom;
+            mVY = 0.0f;
+            return;
         }
     }
 }
@@ -297,6 +347,7 @@ void MinerUpdate(HWND hwnd)
     BOOL left;
     BOOL right;
     BOOL jump;
+    int wallDir;
     int col;
     int row;
 
@@ -304,6 +355,9 @@ void MinerUpdate(HWND hwnd)
 
     if (!fStatusPlay || fStatusPause)
         return;
+
+    wallDir = mWallDir;
+    mWallDir = 0;
 
     left = (mKeys[VK_LEFT] || mKeys['A']) ? TRUE : FALSE;
     right = (mKeys[VK_RIGHT] || mKeys['D']) ? TRUE : FALSE;
@@ -317,6 +371,12 @@ void MinerUpdate(HWND hwnd)
             {
                 mVY = MJUMP;
                 mOnGround = FALSE;
+            }
+            else if (wallDir != 0)
+            {
+                mVY = MJUMP * 0.95f;
+                mVX = (float)(-wallDir) * 3.2f;
+                mFacing = -wallDir;
             }
             mJumpHeld = TRUE;
         }

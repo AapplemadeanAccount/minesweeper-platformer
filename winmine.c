@@ -515,9 +515,10 @@ LRESULT  APIENTRY MainWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPa
 		        "S / Down               - dig the covered square under the miner\n"
 		        "R                      - put the miner back on top\n"
 		        "F9                     - toggle physics readout\n\n"
-		        "The minefield is solid ground. The miner walks and jumps on top of it.\n"
-		        "S / Down digs the covered square directly beneath the miner.\n"
-		        "Digging does not open a hole under the miner. Mines still end the game.",
+		        "Covered squares are solid platforms. Revealed squares are open space.\n"
+		        "Space / W / Up jumps. Jump while touching a wall to wall-jump out of a shaft.\n"
+		        "S / Down digs the covered square under the miner. The visible floor catches the miner.\n"
+		        "Mines still end the game.",
 		        "Minesweeper Miner",
 		        MB_OK | MB_ICONINFORMATION);
 		    return 0;
