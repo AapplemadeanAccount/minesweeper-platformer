@@ -740,26 +740,43 @@ LFixTimeOut:
 		{
 		PAINTSTRUCT ps;
 		HDC hDC = BeginPaint(hWnd,&ps);
+		HDC memDC;
+		HBITMAP memBmp;
+		HGDIOBJ oldBmp;
+		RECT rc;
 		RECT margin;
 
-		DrawScreen(hDC);
+		GetClientRect(hWnd, &rc);
+		memDC = CreateCompatibleDC(hDC);
+		memBmp = CreateCompatibleBitmap(hDC, rc.right, rc.bottom);
+		oldBmp = SelectObject(memDC, memBmp);
+
+		/* Initialize the off-screen frame to the window background. */
+		FillRect(memDC, &rc, (HBRUSH)GetStockObject(LTGRAY_BRUSH));
+
+		DrawScreen(memDC);
 
 		/* The miner can stand in the gray strip between the LED/button
 		   row and the minefield.  Clear that strip each frame so it
-		   does not leave a trail, then draw the miner and repaint the
-		   HUD on top of it. */
+		   does not leave a trail, repaint the HUD, then draw the miner
+		   on top so jumps remain visible. */
 		margin.left = 0;
 		margin.top = dyTopLed + dyLed + 1;
 		margin.right = dxWindow;
 		margin.bottom = dyGridOff;
-		FillRect(hDC, &margin, (HBRUSH)GetStockObject(LTGRAY_BRUSH));
+		FillRect(memDC, &margin, (HBRUSH)GetStockObject(LTGRAY_BRUSH));
 
-		MinerPaint(hDC);
+		DrawBombCount(memDC);
+		DrawButton(memDC, iButtonCur);
+		DrawTime(memDC);
 
-		DrawBombCount(hDC);
-		DrawButton(hDC, iButtonCur);
-		DrawTime(hDC);
+		MinerPaint(memDC);
 
+		BitBlt(hDC, 0, 0, rc.right, rc.bottom, memDC, 0, 0, SRCCOPY);
+
+		SelectObject(memDC, oldBmp);
+		DeleteObject(memBmp);
+		DeleteDC(memDC);
 		EndPaint(hWnd, &ps);
 		}
 		return 0;

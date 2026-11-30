@@ -16,6 +16,8 @@ game:
   the normal Minesweeper reveal rules (numbers, flags, flood fill, mines,
   timer, win/loss all still apply).
 - Mines still end the game. Flags can still be placed with the mouse.
+- The minefield has a visible floor at the bottom and hard boundary
+  clamping, so the miner cannot leave the playfield.
 - The mouse controls remain available as well.
 
 Controls:

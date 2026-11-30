@@ -355,6 +355,26 @@ void MinerUpdate(HWND hwnd)
             DigSquare(col, row);
     }
 
+    /* Hard safety boundaries: never let the miner leave the playfield. */
+    if (mX < (float)dxGridOff)
+    {
+        mX = (float)dxGridOff;
+        mVX = 0.0f;
+    }
+    if (mX + MW > (float)(dxGridOff + xBoxMac * dxBlk))
+    {
+        mX = (float)(dxGridOff + xBoxMac * dxBlk - MW);
+        mVX = 0.0f;
+    }
+    if (mY + MH > (float)(dyGridOff + yBoxMac * dyBlk))
+    {
+        mY = (float)(dyGridOff + yBoxMac * dyBlk - MH);
+        mVY = 0.0f;
+        mOnGround = TRUE;
+    }
+    if (mY < (float)(-MH * 2))
+        MinerReset();
+
     if (!fStatusPlay)
         MinerStop();
 }
@@ -366,9 +386,25 @@ void MinerPaint(HDC hdc)
     int col;
     int row;
     char buf[128];
+    RECT floorRect;
+    HBRUSH floorBrush;
 
     if (!fStatusPlay && !fStatusPause)
         return;
+
+    /* Visible floor at the bottom of the minefield. */
+    floorRect.left = dxGridOff;
+    floorRect.right = dxGridOff + xBoxMac * dxBlk;
+    floorRect.top = dyGridOff + yBoxMac * dyBlk;
+    floorRect.bottom = floorRect.top + 3;
+    floorBrush = CreateSolidBrush(RGB(90, 60, 35));
+    FillRect(hdc, &floorRect, floorBrush);
+    DeleteObject(floorBrush);
+    floorRect.top = floorRect.bottom;
+    floorRect.bottom = floorRect.top + 1;
+    floorBrush = CreateSolidBrush(RGB(50, 150, 65));
+    FillRect(hdc, &floorRect, floorBrush);
+    DeleteObject(floorBrush);
 
     x = (int)mX;
     y = (int)mY;
